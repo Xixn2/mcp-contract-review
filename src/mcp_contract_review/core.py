@@ -14,6 +14,21 @@ Schema = dict[str, Any] | bool
 DIALECT = "https://json-schema.org/draft/2020-12/schema"
 
 
+def load_json(text: str) -> Any:
+    def reject_number(value: str) -> None:
+        raise ValueError(f"invalid JSON number: {value}")
+
+    def unique(pairs: list) -> dict:
+        obj = {}
+        for key, value in pairs:
+            if key in obj:
+                raise ValueError(f"duplicate JSON key: {key}")
+            obj[key] = value
+        return obj
+
+    return json.loads(text, parse_constant=reject_number, object_pairs_hook=unique)
+
+
 def snapshot(payload: Any) -> dict:
     if not isinstance(payload, dict):
         raise TypeError("expected a snapshot or tools/list object")
@@ -112,6 +127,55 @@ def literal(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
 
+class UnresolvedSchema(ValueError):
+    """The change needs a comparison beyond the supported local reference subset."""
+
+
+def local_schema(root: dict) -> Schema:
+    """Expand isolated local definition references with work and recursion limits."""
+    remaining = 4096
+
+    def expand(node: Schema, active: frozenset[str], depth: int) -> Schema:
+        nonlocal remaining
+        remaining -= 1
+        if remaining < 0 or depth > 80:
+            raise UnresolvedSchema("local reference expansion limit reached")
+        if isinstance(node, bool):
+            return node
+        unsupported = node.keys() - KNOWN - {"$defs", "$ref"}
+        if unsupported:
+            raise UnresolvedSchema(
+                "manual schema comparison required: " + ", ".join(sorted(unsupported))
+            )
+        if "$ref" in node:
+            ref = node["$ref"]
+            prefix = "#/$defs/"
+            if (
+                set(node) - {"$ref"}
+                or not ref.startswith(prefix)
+                or "/" in ref[len(prefix) :]
+                or "%" in ref
+            ):
+                raise UnresolvedSchema(
+                    "only standalone local definition references can be expanded"
+                )
+            name = ref[len(prefix) :].replace("~1", "/").replace("~0", "~")
+            if name in active or name not in root.get("$defs", {}):
+                raise UnresolvedSchema("cyclic or unresolved definition: " + ref)
+            return expand(root["$defs"][name], active | {name}, depth + 1)
+        result = {k: v for k, v in node.items() if k != "$defs"}
+        if "properties" in result:
+            result["properties"] = {
+                k: expand(v, active, depth + 1) for k, v in result["properties"].items()
+            }
+        for key in ("items", "additionalProperties"):
+            if key in result:
+                result[key] = expand(result[key], active, depth + 1)
+        return result
+
+    return expand(root, frozenset(), 0)
+
+
 def compare_schema(source: Schema, target: Schema, path: str, changes: list[Change]) -> None:
     """Check whether values accepted by source continue to satisfy target."""
     if literal(source) == literal(target):
@@ -133,6 +197,36 @@ def compare_schema(source: Schema, target: Schema, path: str, changes: list[Chan
         return
     if any(literal(source.get(k)) != literal(target.get(k)) for k in ANNOTATIONS):
         changes.append(Change("review", path, "schema annotations changed"))
+    # A finite source allows exact inclusion checks, including intersecting const and enum.
+    if "const" in source or "enum" in source:
+
+        def has_references(value: Any) -> bool:
+            if isinstance(value, list):
+                return any(has_references(item) for item in value)
+            return isinstance(value, dict) and (
+                bool(value.keys() & {"$ref", "$dynamicRef", "$schema"})
+                or any(has_references(v) for v in value.values())
+            )
+
+        if has_references(source) or has_references(target):
+            changes.append(
+                Change("review", path, "literal comparison needs schema reference resolution")
+            )
+            return
+        candidates = [source["const"]] if "const" in source else source["enum"]
+        source_validator = Draft202012Validator(source)
+        target_validator = Draft202012Validator(target)
+        for value in candidates:
+            if source_validator.is_valid(value) and not target_validator.is_valid(value):
+                changes.append(
+                    Change(
+                        "breaking",
+                        path,
+                        "a previously allowed literal is rejected: " + literal(value),
+                    )
+                )
+                break
+        return
     if not types(source) <= types(target):
         changes.append(
             Change(
@@ -221,7 +315,10 @@ def compare(before: Mapping, after: Mapping) -> list[Change]:
                 continue
             count = len(changes)
             source, target = (a[key], b[key]) if key == "inputSchema" else (b[key], a[key])
-            compare_schema(source, target, target_path, changes)
+            try:
+                compare_schema(local_schema(source), local_schema(target), target_path, changes)
+            except UnresolvedSchema as error:
+                changes.append(Change("review", target_path, str(error)))
             if len(changes) == count:
                 changes.append(
                     Change("compatible", target_path, "no incompatible constraint change detected")

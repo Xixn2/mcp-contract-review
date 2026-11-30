@@ -13,6 +13,8 @@ python -m pip install '.[live]'
 mcp-contract-review diff examples/baseline.json examples/candidate.json
 ```
 
+On Windows PowerShell activate the environment with `.\.venv\Scripts\Activate.ps1`. You can also invoke `.\.venv\Scripts\python.exe -m pip` directly.
+
 The example exits 1. It finds a newly required input (`locale`) and an output field (`id`) that now permits null. For offline comparison, installing with `pip install .` is sufficient.
 
 ## Capture and compare
@@ -37,9 +39,21 @@ An updated server must continue to accept inputs that callers could send before.
 | review | Changed description or metadata, introduction of an output schema, or a changed schema involving an unsupported keyword. |
 | compatible | Added tool, widened input, or tightened output under the supported rules. |
 
-Supported checks cover property presence, open/closed objects, additional property schemas, nested array items, types, literal choices and simple bounds in JSON Schema 2020-12. Adding a named constraint to an open input object can break callers that previously used that arbitrary key. Complex schema composition, references and patterns require review. The checker compares constraints conservatively. Equivalent formulations or redundant constraints can be flagged. It does not prove full JSON Schema equivalence or assess a tool's runtime behavior.
+Supported checks cover property presence, open/closed objects, additional property schemas, nested array items, types, literal choices and simple bounds in JSON Schema 2020-12. Adding a named constraint to an open input object can break callers that previously used that arbitrary key. Standalone local references to entries in `$defs` are expanded with depth and work limits. Cycles, external references, complex schema composition and patterns require review. Finite enum or const values are checked against the actual target constraints. The checker compares constraints conservatively. Equivalent formulations or redundant constraints can be flagged. It does not prove full JSON Schema equivalence or assess a tool's runtime behavior.
 
 The default CI threshold is `breaking`. Use `--fail-on review` to block both reviews and breaking changes or `--fail-on never` for an informational report. Exit codes are 0 for a completed comparison below threshold, 1 for changes meeting the threshold and 2 for invalid input or capture failure.
+
+## Compare in a browser
+
+```sh
+mcp-contract-review web
+mcp-contract-review web --baseline baseline.json --candidate candidate.json
+mcp-contract-review web --baseline baseline.json --server python examples/server.py
+```
+
+Open the printed address (default port 8766). Paste JSON, choose local files, or start the host with an explicit baseline and candidate. The optional stdio command is selected by the host operator and captured once at startup. The browser runs the same comparison through an HTML form. Pasting works with JavaScript disabled.
+
+For another device on the same trusted network, start `mcp-contract-review web --bind 0.0.0.0` and visit the host computer's LAN IP and port. The host receives the submitted JSON. People who can reach the service can read its preloaded sample or snapshot. The default listens only on loopback. For shared deployments, put TLS and access control at the proxy. Use Ctrl+C to stop the host.
 
 ## Development
 

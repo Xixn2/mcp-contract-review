@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MCP Contract Review</title><link rel="stylesheet" href="/ui.css">
+<main><h1>MCP Contract Review</h1><p>Compare tool contracts from two server versions. Paste complete tools/list responses or load saved snapshots.</p>
+<p>The host running this tool processes submitted JSON in memory.</p>
+{report}
+<form action="/" method="post" accept-charset="UTF-8">
+<label for="before">Baseline (JSON)</label><textarea id="before" name="before" rows="7" spellcheck="false" required>{before}</textarea>
+<label for="before-file">Load baseline file</label><input id="before-file" data-target="before" type="file" accept=".json,application/json">
+<label for="after">Candidate (JSON)</label><textarea id="after" name="after" rows="7" spellcheck="false" required>{after}</textarea>
+<label for="after-file">Load candidate file</label><input id="after-file" data-target="after" type="file" accept=".json,application/json">
+<p id="status" role="status"></p>
+<button type="submit">Compare contracts</button>
+</form></main><script src="/files.js" defer></script></html>

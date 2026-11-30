@@ -147,3 +147,53 @@ class Contracts(unittest.TestCase):
             )
             self.assertEqual(run.returncode, 0, run.stderr)
             self.assertEqual(json.loads(target.read_text())["tools"][0]["name"], "lookup")
+
+    def test_intersection_of_const_and_enum_is_checked(self):
+        before = deepcopy(BASE)
+        old = before["tools"][0]["inputSchema"]["properties"]["q"]
+        old.update(const="yes")
+        after = deepcopy(before)
+        after["tools"][0]["inputSchema"]["properties"]["q"].update(enum=["no"])
+        self.assertIn("breaking", {c.severity for c in compare(before, after)})
+
+    def test_equal_numeric_literals_and_boolean_values(self):
+        def obj(value):
+            return {
+                "tools": [
+                    {
+                        "name": "t",
+                        "inputSchema": {"type": "object", "properties": {"n": {"const": value}}},
+                    }
+                ]
+            }
+
+        self.assertEqual({"compatible"}, {c.severity for c in compare(obj(1), obj(1.0))})
+        self.assertIn("breaking", {c.severity for c in compare(obj(1), obj(True))})
+
+    def test_repeated_keys_and_nonfinite_numbers_in_files(self):
+        from mcp_contract_review.core import load_json
+
+        for value in ['{"tools":[],"tools":[]}', '{"extra":NaN}']:
+            with self.assertRaises(ValueError):
+                load_json(value)
+
+    def test_local_reference_change_is_classified_and_cycles_go_to_review(self):
+        defs = {"term": {"type": "string"}}
+        contract = {
+            "tools": [
+                {
+                    "name": "find",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {"q": {"$ref": "#/$defs/term"}},
+                        "$defs": defs,
+                    },
+                }
+            ]
+        }
+        after = deepcopy(contract)
+        target = after["tools"][0]["inputSchema"]["$defs"]
+        target["term"]["minLength"] = 3
+        self.assertIn("breaking", {c.severity for c in compare(contract, after)})
+        target["term"] = {"$ref": "#/$defs/term"}
+        self.assertEqual({"review"}, {c.severity for c in compare(contract, after)})

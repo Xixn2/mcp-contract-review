@@ -1,13 +1,14 @@
 [build-system]
-requires = ["setuptools>=69"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "mcp-contract-review"
-version = "0.1.0"
+version = "0.2.0"
 description = "Review compatibility between MCP tool snapshots"
 readme = "README.md"
-license = {file = "LICENSE"}
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
 dependencies = ["jsonschema>=4.23,<5"]
 
@@ -19,6 +20,7 @@ Repository = "https://github.com/Xixn2/mcp-contract-review"
 Issues = "https://github.com/Xixn2/mcp-contract-review/issues"
 
 [project.optional-dependencies]
+browser-test = ["playwright==1.65.1"]
 live = ["mcp>=1.12,<2"]
 dev = ["build", "ruff", "mypy", "types-jsonschema"]
 
@@ -33,3 +35,6 @@ target-version = "py310"
 python_version = "3.10"
 check_untyped_defs = true
 warn_unused_ignores = true
+
+[tool.setuptools.package-data]
+mcp_contract_review = ["assets/*"]
