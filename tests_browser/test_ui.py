@@ -32,6 +32,7 @@ class BrowserUI(unittest.TestCase):
                             page = browser.new_page(
                                 viewport={"width": 375, "height": 812}, has_touch=True
                             )
+                            page.set_default_timeout(10000)
                             page.goto(url)
                             page.get_by_role("button", name="Compare contracts", exact=True).click()
                             self.assertIn(

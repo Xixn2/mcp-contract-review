@@ -22,6 +22,7 @@ class BrowserService(unittest.TestCase):
             url = proc.stdout.readline().strip().removeprefix("Listening on ")
             self.assertTrue(url.startswith("http://127.0.0.1:"))
             with urlopen(url, timeout=10) as response:
+                self.assertEqual(response.headers["Referrer-Policy"], "same-origin")
                 self.assertIn('method="post"', response.read().decode())
             with urlopen(url + "files.js", timeout=5) as response:
                 self.assertIn(b"FileReader", response.read())
