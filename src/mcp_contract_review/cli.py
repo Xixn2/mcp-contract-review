@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import io
 import json
 import math
 import sys
@@ -34,6 +35,10 @@ def write(data, path: str | None):
 
 
 def main(argv: list[str] | None = None) -> int:
+    if argv is None and sys.platform == "win32":
+        for stream in (sys.stdin, sys.stdout, sys.stderr):
+            if isinstance(stream, io.TextIOWrapper) and not stream.isatty():
+                stream.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="Compare MCP tool contracts")
     sub = parser.add_subparsers(dest="action", required=True)
     web = sub.add_parser("web", help="open the browser comparison interface")

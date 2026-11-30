@@ -197,3 +197,10 @@ class Contracts(unittest.TestCase):
         self.assertIn("breaking", {c.severity for c in compare(contract, after)})
         target["term"] = {"$ref": "#/$defs/term"}
         self.assertEqual({"review"}, {c.severity for c in compare(contract, after)})
+
+    def test_windows_bom_and_numeric_overflow(self):
+        from mcp_contract_review.core import load_json
+
+        self.assertEqual(load_json('\ufeff{"term":"한글"}'), {"term": "한글"})
+        with self.assertRaises(ValueError):
+            load_json('{"maximum":1e9999}')

@@ -33,7 +33,7 @@ class BrowserUI(unittest.TestCase):
                                 viewport={"width": 375, "height": 812}, has_touch=True
                             )
                             page.goto(url)
-                            page.get_by_role("button").click()
+                            page.get_by_role("button", name="Compare contracts", exact=True).click()
                             self.assertIn(
                                 "BREAKING /tools/lookup", page.locator("#result").inner_text()
                             )
@@ -41,7 +41,7 @@ class BrowserUI(unittest.TestCase):
                                 page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                             )
                             page.locator("textarea").first.fill("invalid")
-                            page.get_by_role("button").click()
+                            page.get_by_role("button", name="Compare contracts", exact=True).click()
                             self.assertIn("Invalid input", page.locator("#result").inner_text())
                         finally:
                             browser.close()

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
@@ -26,7 +27,18 @@ def load_json(text: str) -> Any:
             obj[key] = value
         return obj
 
-    return json.loads(text, parse_constant=reject_number, object_pairs_hook=unique)
+    def finite(value: str) -> float:
+        number = float(value)
+        if not math.isfinite(number):
+            raise ValueError(f"JSON number outside supported finite range: {value}")
+        return number
+
+    return json.loads(
+        text.removeprefix("\ufeff"),
+        parse_constant=reject_number,
+        parse_float=finite,
+        object_pairs_hook=unique,
+    )
 
 
 def snapshot(payload: Any) -> dict:
