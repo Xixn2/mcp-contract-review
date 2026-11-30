@@ -1,0 +1,13 @@
+{
+  "tools": [{
+    "name": "lookup",
+    "description": "Find an entry",
+    "inputSchema": {
+      "type": "object", "properties": {"term": {"type": "string"}},
+      "required": ["term"], "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object", "properties": {"id": {"type": "string"}}, "required": ["id"]
+    }
+  }]
+}

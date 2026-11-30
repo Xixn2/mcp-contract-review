@@ -1,0 +1,2 @@
+recursive-include examples *.json *.py
+include README.ko.md LICENSE.ko.md
