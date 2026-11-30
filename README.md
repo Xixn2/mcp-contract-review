@@ -1,6 +1,34 @@
 # MCP Contract Review
 
+English · [한국어](README.ko.md)
+
 Compare the tools advertised by two Model Context Protocol server versions. Capture a trusted stdio server or normalize saved `tools/list` responses, then review changes with stable JSON paths and CI exit codes.
+
+Use it in a server release review when existing clients already depend on a tool. In the bundled lookup example, an old client can send just `term` and treat the returned `id` as a string. The candidate requires `locale` and permits a null `id`. Both changes can break that client.
+
+## Get the source or install a release
+
+To run the examples below, clone the repository and work from its root.
+
+```sh
+git clone https://github.com/Xixn2/mcp-contract-review.git
+cd mcp-contract-review
+```
+
+To install the packaged tool in another project, download `mcp_contract_review-0.2.0-py3-none-any.whl` from [Releases](https://github.com/Xixn2/mcp-contract-review/releases) and run this command in the download directory. Use Python 3.10 or later in a virtual environment.
+
+```sh
+python -m pip install mcp_contract_review-0.2.0-py3-none-any.whl
+```
+
+## Read the example report
+
+The [baseline](examples/baseline.json) and [candidate](examples/candidate.json) describe one `lookup` tool. In the first line below, a request that used to work now needs another field. In the second, an existing caller that expects a string can receive null.
+
+```text
+BREAKING /tools/lookup/inputSchema/required — missing presence guarantee: locale
+BREAKING /tools/lookup/outputSchema/properties/id/type — allowed types narrowed in the compatibility direction
+```
 
 ## Try the example
 
@@ -68,4 +96,4 @@ python -m build
 
 For a rule change, include before/after tool definitions and tests for both input and output directions. The integration test starts the bundled stdio server and inspects its advertised tool.
 
-[MCP tools specification](https://modelcontextprotocol.io/specification/2025-11-25/server/tools) · [MIT license](LICENSE)
+[MCP tools specification](https://modelcontextprotocol.io/specification/2025-11-25/server/tools) · [MIT license](LICENSE) · [한국어 라이선스 안내](LICENSE.ko.md)
